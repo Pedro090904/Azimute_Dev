@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
+  --color-brand-950: var(--brand-950);
+}
+
+@layer base {
+  /* Default: Azimute Dev (Emerald/Teal Technical Institutional Palette - WCAG AA) */
+  :root,
+  .theme-azimute {
+    --brand-50: #ecfdf5;
+    --brand-100: #d1fae5;
+    --brand-200: #a7f3d0;
+    --brand-300: #6ee7b7;
+    --brand-400: #34d399;
+    --brand-500: #059669;
+    --brand-600: #047857;
+    --brand-700: #065f46;
+    --brand-800: #064e3b;
+    --brand-900: #053b2c;
+    --brand-950: #022c22;
+    --brand-primary: #047857;
+    --brand-primary-hover: #065f46;
+    --brand-light: #ecfdf5;
+    --brand-dark: #064e3b;
+    --brand-accent: #0369a1;
+  }
+
+  .theme-semob {
+    --brand-50: #eff6ff;
+    --brand-100: #dbeafe;
+    --brand-200: #bfdbfe;
+    --brand-300: #93c5fd;
+    --brand-400: #60a5fa;
+    --brand-500: #2563eb;
+    --brand-600: #1d4ed8;
+    --brand-700: #1e40af;
+    --brand-800: #1e3a8a;
+    --brand-900: #172554;
+    --brand-950: #0f172a;
+    --brand-primary: #1d4ed8;
+    --brand-primary-hover: #1e40af;
+    --brand-light: #eff6ff;
+    --brand-dark: #172554;
+    --brand-accent: #b45309;
+  }
+
+  .theme-novagov {
+    --brand-50: #eef2ff;
+    --brand-100: #e0e7ff;
+    --brand-200: #c7d2fe;
+    --brand-300: #a5b4fc;
+    --brand-400: #818cf8;
+    --brand-500: #4f46e5;
+    --brand-600: #4338ca;
+    --brand-700: #3730a3;
+    --brand-800: #312e81;
+    --brand-900: #1e1b4b;
+    --brand-950: #131135;
+    --brand-primary: #4338ca;
+    --brand-primary-hover: #3730a3;
+    --brand-light: #eef2ff;
+    --brand-dark: #312e81;
+    --brand-accent: #c2410c;
+  }
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+code, pre, kbd, .font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+}
