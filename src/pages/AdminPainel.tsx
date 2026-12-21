@@ -12,6 +12,7 @@ import {
 } from '../types';
 import { SkeletonTable } from '../components/SkeletonLoader';
 import { BlocoConteudo } from '../components/BlocoConteudo';
+import { GruposPermissoesTab } from '../features/admin/components/GruposPermissoesTab';
 import {
   Eye,
   Search,
@@ -32,7 +33,7 @@ import {
 
 export const AdminPainel: React.FC = () => {
   const { brandConfig, setBrand, activeBrand, currentUser } = useApp();
-  const [abaAtiva, setAbaAtiva] = useState<'conteudos' | 'editor' | 'chamados' | 'quizzes' | 'usuarios' | 'instancia'>('conteudos');
+  const [abaAtiva, setAbaAtiva] = useState<'conteudos' | 'editor' | 'chamados' | 'quizzes' | 'usuarios' | 'grupos_permissoes' | 'instancia'>('conteudos');
 
   const [conteudos, setConteudos] = useState<ConteudoAdminItem[]>([]);
   const [chamados, setChamados] = useState<ChamadoSuporte[]>([]);
@@ -269,6 +270,7 @@ export const AdminPainel: React.FC = () => {
           { id: 'chamados', label: `Chamados (${chamados.filter(c => c.status !== 'resolvido').length})` },
           { id: 'quizzes', label: `Banco de Quizzes (${perguntas.length})` },
           { id: 'usuarios', label: `Usuários (${usuariosSimulados.length})` },
+          { id: 'grupos_permissoes', label: 'Grupos & Permissões' },
           { id: 'instancia', label: 'Marca & Instância' }
         ].map(tab => (
           <button
@@ -750,6 +752,8 @@ export const AdminPainel: React.FC = () => {
       )}
 
       {/* TAB 6: INSTANCIA WHITE-LABEL */}
+      {abaAtiva === 'grupos_permissoes' && <GruposPermissoesTab />}
+
       {abaAtiva === 'instancia' && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 md:p-8 space-y-6 max-w-2xl">
           <div className="space-y-1 border-b border-slate-100 dark:border-slate-800 pb-3">

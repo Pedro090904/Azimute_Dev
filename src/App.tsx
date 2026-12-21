@@ -1,8 +1,12 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppProvider } from './context/AppContext';
+import { TenantProvider } from './core/tenant/TenantContext';
+import { ModulesProvider } from './core/auth/ModulesContext';
+import { ProtectedRoute } from './core/auth/ProtectedRoute';
+import { SemAcessoGuard } from './core/auth/SemAcessoGuard';
 import { Layout } from './components/Layout';
-import { ProtegidoPorPerfil } from './components/ProtegidoPorPerfil';
 
 // Pages
 import { DashboardAluno } from './pages/DashboardAluno';
@@ -19,14 +23,29 @@ import { ValidacaoPublica } from './pages/ValidacaoPublica';
 import { SupervisorPainel } from './pages/SupervisorPainel';
 import { AdminPainel } from './pages/AdminPainel';
 import { PaginaAjudaSuporte } from './pages/PaginaAjudaSuporte';
+import { PaginaPrivacidadeLGPD } from './pages/PaginaPrivacidadeLGPD';
 import { PaginaErro } from './pages/PaginaErro';
+import { SemobSqlSandbox } from './features/sql/SemobSqlSandbox';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 60_000,
+      retry: 1,
+    },
+  },
+});
 
 export const App: React.FC = () => {
   return (
-    <BrowserRouter>
-      <AppProvider>
-        <Layout>
-          <Routes>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <TenantProvider>
+          <AppProvider>
+            <ModulesProvider>
+            <SemAcessoGuard />
+            <Layout>
+              <Routes>
             {/* Auth & Profile [FASE 2] */}
             <Route path="/login" element={<TelaLogin />} />
             <Route path="/perfil" element={<PerfilPreferencias />} />
@@ -37,6 +56,16 @@ export const App: React.FC = () => {
             <Route path="/trilhas" element={<TrilhasLista />} />
             <Route path="/trilhas/:trilhaId" element={<TrilhaDetalhe />} />
             <Route path="/trilhas/:trilhaId/etapas/:etapaId" element={<EtapaVisualizador />} />
+            <Route
+              path="/sql-sandbox"
+              element={
+                <ProtectedRoute endpoint="/trilhas">
+                  <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+                    <SemobSqlSandbox />
+                  </div>
+                </ProtectedRoute>
+              }
+            />
             <Route path="/competencias" element={<CompetenciasAluno />} />
 
             {/* Biblioteca & Knowledge Base */}
@@ -51,9 +80,9 @@ export const App: React.FC = () => {
             <Route
               path="/supervisor"
               element={
-                <ProtegidoPorPerfil rolesPermitidos={['supervisor', 'admin']}>
+                <ProtectedRoute endpoint="/supervisor" rolesPermitidos={['supervisor', 'admin']}>
                   <SupervisorPainel />
-                </ProtegidoPorPerfil>
+                </ProtectedRoute>
               }
             />
 
@@ -61,22 +90,26 @@ export const App: React.FC = () => {
             <Route
               path="/admin"
               element={
-                <ProtegidoPorPerfil rolesPermitidos={['admin']}>
+                <ProtectedRoute endpoint="/admin" rolesPermitidos={['admin']}>
                   <AdminPainel />
-                </ProtegidoPorPerfil>
+                </ProtectedRoute>
               }
             />
 
             {/* Help & Support Tickets [FASE 2] */}
             <Route path="/suporte" element={<PaginaAjudaSuporte />} />
+            <Route path="/privacidade" element={<PaginaPrivacidadeLGPD />} />
 
             {/* Error 404 */}
             <Route path="/404" element={<PaginaErro codigo={404} />} />
             <Route path="*" element={<PaginaErro codigo={404} />} />
           </Routes>
-        </Layout>
-      </AppProvider>
-    </BrowserRouter>
+            </Layout>
+          </ModulesProvider>
+          </AppProvider>
+        </TenantProvider>
+      </BrowserRouter>
+    </QueryClientProvider>
   );
 };
 

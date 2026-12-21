@@ -168,6 +168,10 @@ export interface Trilha {
   dataInicio?: string;
   dataConclusaoEstimada?: string;
   etapas: Etapa[];
+  regrasAcesso?: {
+    grupoSlug?: string;
+    perfisPermitidos: ('aluno' | 'dev' | 'supervisor' | 'admin' | 'servidor' | 'estagiario' | 'TODOS')[];
+  }[];
 }
 
 export type CertificadoStatus = 'em_andamento' | 'aguardando_aprovacao' | 'emitido' | 'anulado';

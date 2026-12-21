@@ -25,6 +25,8 @@ import {
 import { BuscaGlobal } from './BuscaGlobal';
 import { DossieProjetoModal } from './DossieProjetoModal';
 import { WireframesFase2Modal } from './WireframesFase2Modal';
+import { Can } from '../core/auth/Can';
+import { ENV } from '../core/config/env';
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const {
@@ -156,8 +158,8 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               {t('nav.certificates')}
             </NavLink>
 
-            {/* Role-specific links */}
-            {(currentUser.role === 'supervisor' || currentUser.role === 'admin') && (
+            {/* Role-specific links controlled by Can */}
+            <Can endpoint="/supervisor" action="LEITURA">
               <NavLink
                 to="/supervisor"
                 className={({ isActive }) =>
@@ -170,9 +172,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               >
                 {t('nav.supervisor')}
               </NavLink>
-            )}
+            </Can>
 
-            {currentUser.role === 'admin' && (
+            <Can endpoint="/admin" action="LEITURA">
               <NavLink
                 to="/admin"
                 className={({ isActive }) =>
@@ -185,7 +187,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               >
                 {t('nav.admin')}
               </NavLink>
-            )}
+            </Can>
           </nav>
 
           {/* Zone 3: Compact action cluster */}
@@ -523,8 +525,12 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
       {/* Global Modals */}
       <BuscaGlobal />
-      <DossieProjetoModal />
-      <WireframesFase2Modal />
+      {ENV.DEMO_MODE && (
+        <>
+          <DossieProjetoModal />
+          <WireframesFase2Modal />
+        </>
+      )}
     </div>
   );
 };

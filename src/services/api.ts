@@ -20,6 +20,9 @@ import {
   BlocoConteudoItem,
   PerguntaQuiz
 } from '../types';
+import { buildDdlSeedFromTabelas, validateStudentQuery } from '../core/sql/sqlSandboxEngine';
+import { podeVisualizarTrilha } from '../core/auth/permissions';
+import { GrupoUsuario } from '../core/auth/types';
 import {
   TRILHA_DESENVOLVEDOR_SEMOB,
   TRILHA_SECRETARIA_FASE2,
@@ -73,8 +76,12 @@ function saveAllTrilhasStored(trilhas: Trilha[]): void {
 
 export const api = {
   trilhas: {
-    async listar(): Promise<Trilha[]> {
-      return getAllTrilhasStored();
+    async listar(gruposUsuario?: GrupoUsuario[]): Promise<Trilha[]> {
+      const todas = getAllTrilhasStored();
+      if (!gruposUsuario || gruposUsuario.length === 0) {
+        return todas;
+      }
+      return todas.filter(t => podeVisualizarTrilha(gruposUsuario, t.regrasAcesso));
     },
 
     async obterPorId(id: string): Promise<Trilha | null> {
@@ -225,57 +232,40 @@ export const api = {
   },
 
   desafioSQL: {
-    async executar(_desafioId: string, sql: string) {
-      const limpo = sql.toLowerCase().replace(/\s+/g, ' ').trim();
-      const temJoin = limpo.includes('join viagens_diarias') || limpo.includes('join linhas_onibus');
-      const temWhereNorte = limpo.includes('corredor norte');
-      const temWhereMinutos = limpo.includes('minutos_atraso >= 12') || limpo.includes('minutos_atraso > 11') || limpo.includes('12');
-      const temGroup = limpo.includes('group by');
-      const temOrder = limpo.includes('order by') && limpo.includes('desc');
+    async executar(desafioId: string, sql: string) {
+      const todas = getAllTrilhasStored();
+      const desafio = todas
+        .flatMap(t => t.etapas)
+        .map(e => e.desafioSQL)
+        .find(d => d && d.id === desafioId);
+
+      const scriptDdlSeed =
+        desafio?.tabelas && desafio.tabelas.length > 0
+          ? buildDdlSeedFromTabelas(desafio.tabelas)
+          : undefined;
+
+      const report = validateStudentQuery(
+        sql,
+        desafio?.consultaEsperada || 'SELECT 1;',
+        false,
+        scriptDdlSeed ? { scriptDdlSeed, cenarioKey: desafioId } : undefined
+      );
 
       const criteriosAtendidos = [
-        { criterio: 'Faz a junção (JOIN) correta entre linhas_onibus e viagens_diarias', atendido: temJoin },
-        { criterio: 'Filtra viagens do "Corredor Norte"', atendido: temWhereNorte },
-        { criterio: 'Filtra apenas minutos_atraso >= 12 e status = \'atrasada\'', atendido: temWhereMinutos },
-        { criterio: 'Agrupa por codigo_linha e nome_linha', atendido: temGroup },
-        { criterio: 'Ordena por maior_atraso em ordem decrescente (DESC)', atendido: temOrder }
+        { criterio: 'Sintaxe SQL válida executada no motor em memória (AlaSQL)', atendido: report.studentResult.success },
+        { criterio: 'Utiliza cláusula de filtro (WHERE)', atendido: report.hasWhereClause },
+        { criterio: 'Retorna a mesma quantidade de registros do gabarito', atendido: report.passed || (report.expectedRowCount !== undefined && report.studentResult.rowCount === report.expectedRowCount) },
+        { criterio: 'Colunas e valores correspondem ao resultado esperado', atendido: report.passed },
       ];
 
-      const todasValidadas = criteriosAtendidos.every(c => c.atendido);
-
-      let linhasRetornadas: Record<string, unknown>[] = [];
-      if (todasValidadas) {
-        linhasRetornadas = [
-          { codigo_linha: '108', nome_linha: 'Terminal Norte / Hospital Geral', viagens_atrasadas: 1, maior_atraso: 22 },
-          { codigo_linha: '104', nome_linha: 'Terminal Norte / Praça Cívica', viagens_atrasadas: 2, maior_atraso: 18 },
-          { codigo_linha: '305', nome_linha: 'Circular Universitário Expresso', viagens_atrasadas: 1, maior_atraso: 16 }
-        ];
-      } else if (temJoin && temGroup) {
-        linhasRetornadas = [
-          { codigo_linha: '104', nome_linha: 'Terminal Norte / Praça Cívica', viagens_atrasadas: 2, maior_atraso: 18 },
-          { codigo_linha: '108', nome_linha: 'Terminal Norte / Hospital Geral', viagens_atrasadas: 2, maior_atraso: 22 },
-          { codigo_linha: '201', nome_linha: 'Terminal Sul / Centro Histórico', viagens_atrasadas: 1, maior_atraso: 15 },
-          { codigo_linha: '305', nome_linha: 'Circular Universitário Expresso', viagens_atrasadas: 1, maior_atraso: 16 }
-        ];
-      } else {
-        linhasRetornadas = [
-          { codigo_linha: '104', nome_linha: 'Terminal Norte / Praça Cívica', total: 2 },
-          { codigo_linha: '108', nome_linha: 'Terminal Norte / Hospital Geral', total: 2 }
-        ];
-      }
-
-      const colunas = linhasRetornadas.length > 0 ? Object.keys(linhasRetornadas[0]) : ['codigo_linha', 'nome_linha'];
-
       return {
-        sucesso: true,
-        mensagem: todasValidadas
-          ? 'Consulta executada com êxito! Todos os critérios operacionais foram atendidos.'
-          : 'Consulta executada, porém faltam condições para atingir o resultado esperado pelo CCO.',
-        linhasRetornadas,
-        colunas,
-        tempoExecucaoMs: 14,
+        sucesso: report.studentResult.success,
+        mensagem: report.feedback,
+        linhasRetornadas: report.studentResult.rows,
+        colunas: report.studentResult.columns,
+        tempoExecucaoMs: report.studentResult.executionTimeMs,
         criteriosAtendidos,
-        aprovado: todasValidadas
+        aprovado: report.passed,
       };
     }
   },
