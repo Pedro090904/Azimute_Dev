@@ -1,8 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Shield, Users, Lock, CheckCircle2 } from 'lucide-react';
 import { GrupoUsuario, PerfilGrupo } from '../../../core/auth/types';
+import { tokenStorage } from '../../../core/http/apiClient';
+import { backendServices } from '../../../core/http/backendServices';
 
 interface TrilhaRegraRow {
+  idTrilha?: string;
+  idGrupo?: string;
   slug: string;
   titulo: string;
   grupoSlug: string;
@@ -32,24 +36,73 @@ const REGRAS_TRILHAS_INICIAIS: TrilhaRegraRow[] = [
 const TODOS_PERFIS: PerfilGrupo[] = ['estagiario', 'dev', 'servidor', 'supervisor', 'admin'];
 
 export const GruposPermissoesTab: React.FC = () => {
-  const [grupos] = useState<GrupoUsuario[]>(GRUPOS_INICIAIS);
+  const [grupos, setGrupos] = useState<GrupoUsuario[]>(GRUPOS_INICIAIS);
   const [regras, setRegras] = useState<TrilhaRegraRow[]>(REGRAS_TRILHAS_INICIAIS);
   const [salvoMsg, setSalvoMsg] = useState<string | null>(null);
 
-  const togglePerfilNaTrilha = (trilhaSlug: string, perfil: PerfilGrupo) => {
+  useEffect(() => {
+    if (!tokenStorage.getToken()) return;
+
+    Promise.all([backendServices.admin.grupos(), backendServices.admin.permissoesTrilhas()])
+      .then(([gruposApi, regrasApi]) => {
+        if (Array.isArray(gruposApi) && gruposApi.length > 0) {
+          setGrupos(
+            gruposApi.map((g) => ({
+              id: String(g.id_grupo),
+              slug: String(g.slug),
+              nome: String(g.nome),
+              perfil: 'estagiario',
+            })),
+          );
+        }
+        if (Array.isArray(regrasApi) && regrasApi.length > 0) {
+          setRegras(
+            regrasApi.map((r) => ({
+              idTrilha: String(r.id_trilha),
+              idGrupo: String(r.id_grupo),
+              slug: String(r.slug),
+              titulo: String(r.titulo),
+              grupoSlug: String(r.grupo_slug),
+              perfisPermitidos: Array.isArray(r.perfis_permitidos)
+                ? (r.perfis_permitidos.map((p) => String(p).toLowerCase()) as PerfilGrupo[])
+                : [],
+            })),
+          );
+        }
+      })
+      .catch(() => {
+        // Fallback local se offline
+      });
+  }, []);
+
+  const togglePerfilNaTrilha = async (regraTarget: TrilhaRegraRow, perfil: PerfilGrupo) => {
+    const jaTem = regraTarget.perfisPermitidos.includes(perfil);
+    const novosPerfis = jaTem
+      ? regraTarget.perfisPermitidos.filter((p) => p !== perfil)
+      : [...regraTarget.perfisPermitidos, perfil];
+
     setRegras((prev) =>
-      prev.map((r) => {
-        if (r.slug !== trilhaSlug) return r;
-        const jaTem = r.perfisPermitidos.includes(perfil);
-        return {
-          ...r,
-          perfisPermitidos: jaTem
-            ? r.perfisPermitidos.filter((p) => p !== perfil)
-            : [...r.perfisPermitidos, perfil],
-        };
-      }),
+      prev.map((r) =>
+        r.slug === regraTarget.slug && r.grupoSlug === regraTarget.grupoSlug
+          ? { ...r, perfisPermitidos: novosPerfis }
+          : r,
+      ),
     );
-    setSalvoMsg('Matriz de permissões atualizada localmente (pronta para sincronizar com POST /admin/permissoes).');
+
+    if (tokenStorage.getToken() && regraTarget.idTrilha && regraTarget.idGrupo) {
+      try {
+        await backendServices.admin.atualizarPermissoesTrilha(
+          regraTarget.idTrilha,
+          regraTarget.idGrupo,
+          novosPerfis.map((p) => p.toUpperCase()),
+        );
+        setSalvoMsg('Permissões salvas no PostgreSQL (tab_permissao_trilha).');
+      } catch {
+        setSalvoMsg('Erro ao persistir no servidor; alteração mantida apenas localmente.');
+      }
+    } else {
+      setSalvoMsg('Matriz atualizada localmente.');
+    }
     setTimeout(() => setSalvoMsg(null), 3500);
   };
 
@@ -98,7 +151,7 @@ export const GruposPermissoesTab: React.FC = () => {
         <div className="space-y-3">
           {regras.map((regra) => (
             <div
-              key={regra.slug}
+              key={`${regra.slug}-${regra.grupoSlug}`}
               className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3"
             >
               <div className="flex items-center justify-between gap-2">
@@ -118,7 +171,7 @@ export const GruposPermissoesTab: React.FC = () => {
                     <button
                       key={perfil}
                       type="button"
-                      onClick={() => togglePerfilNaTrilha(regra.slug, perfil)}
+                      onClick={() => togglePerfilNaTrilha(regra, perfil)}
                       className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors border ${
                         ativo
                           ? 'bg-emerald-50 border-emerald-300 text-emerald-800 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-300'

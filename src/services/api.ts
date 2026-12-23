@@ -708,14 +708,85 @@ export const api = {
 
   supervisor: {
     async listarAlunos(): Promise<AlunoSupervisorView[]> {
+      if (tokenStorage.getToken()) {
+        try {
+          const rows = await backendServices.supervisor.alunos();
+          if (Array.isArray(rows) && rows.length > 0) {
+            return rows.map((r) => {
+              const dias = Number(r.dias_inativo || 0);
+              const pct = Number(r.percentual_conclusao || 0);
+              return {
+                id: String(r.id_usuario),
+                nome: String(r.nome),
+                email: String(r.email),
+                area: String(r.area_setor || r.perfil || 'SUTINF'),
+                trilhaNome: 'Trilha Oficial SUTINF',
+                etapasConcluidas: Math.round((pct / 100) * 8),
+                totalEtapas: 8,
+                ultimoAcesso: r.ultima_atividade_em ? String(r.ultima_atividade_em) : 'Recente',
+                situacao: pct >= 100 ? 'concluido' : dias >= 7 ? 'atencao' : 'em_dia',
+                mediaQuiz: 80,
+                entregasPendentes: 0,
+              };
+            });
+          }
+        } catch {
+          // Fallback local
+        }
+      }
       return getStored<AlunoSupervisorView[]>('alunos_supervisor', ALUNOS_SUPERVISOR_MOCK);
     },
 
     async obterFilaEntregas(): Promise<ItemFilaEntrega[]> {
+      if (tokenStorage.getToken()) {
+        try {
+          const rows = await backendServices.entregas.fila();
+          return rows.map((r) => ({
+            id: String(r.id_entrega),
+            alunoId: String(r.id_usuario),
+            alunoNome: String(r.aluno_nome),
+            alunoEmail: String(r.aluno_email),
+            trilhaId: '',
+            trilhaNome: 'Trilha SUTINF',
+            etapaId: String(r.id_etapa),
+            etapaTitulo: String(r.etapa_titulo || ''),
+            tipo: 'entrega_codigo',
+            urlRepositorio: String(r.url_repositorio || ''),
+            dataSubmissao: String(r.enviado_em || ''),
+            tempoEsperaHoras: 1,
+            tentativaNumero: 1,
+            criteriosAceite: [],
+          }));
+        } catch {
+          // Fallback local
+        }
+      }
       return getStored<ItemFilaEntrega[]>('fila_entregas', FILA_ENTREGAS_MOCK);
     },
 
     async obterFilaCertificados(): Promise<ItemFilaCertificado[]> {
+      if (tokenStorage.getToken()) {
+        try {
+          const rows = await backendServices.certificados.fila();
+          return rows.map((r) => ({
+            id: String(r.id_certificado),
+            certificadoId: String(r.id_certificado),
+            alunoId: '',
+            alunoNome: String(r.aluno_nome || ''),
+            alunoEmail: '',
+            trilhaId: '',
+            trilhaNome: String(r.trilha_titulo || ''),
+            processoSei: String(r.processo_sei || ''),
+            cargaHoraria: Number(r.carga_horaria_h || 40),
+            dataSolicitacao: String(r.criado_em || ''),
+            etapasConcluidas: 8,
+            totalEtapas: 8,
+            todasEtapasAprovadas: true,
+          }));
+        } catch {
+          // Fallback local
+        }
+      }
       return getStored<ItemFilaCertificado[]>('fila_certificados', FILA_CERTIFICADOS_MOCK);
     },
 

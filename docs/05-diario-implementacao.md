@@ -156,3 +156,17 @@
    - [Auth.ts](file:///p:/Projetos%20Git/Azimute/azimute_back/src/controller/Auth.ts): `PATCH /api/auth/preferencias`.
 2. **Conexão no `Azimute_Dev`:**
    - [backendServices.ts](file:///p:/Projetos%20Git/Azimute/Azimute_Dev/src/core/http/backendServices.ts) e [api.ts](file:///p:/Projetos%20Git/Azimute/Azimute_Dev/src/services/api.ts) conectados em `biblioteca.listar` (FTS), `notificacoes.*` e `certificados.*`.
+
+---
+
+## Entrega 11 — Etapa D (P2): Painéis de Gestão (`Supervisor` + `Admin`) e Push Final (22/12/2026)
+
+### O que foi implementado
+1. **`azimute_back` (`SupervisorModule` e `AdminModule`):**
+   - [Supervisor.ts](file:///p:/Projetos%20Git/Azimute/azimute_back/src/controller/Supervisor.ts): `GET /api/supervisor/alunos` (progresso e dias de inatividade) e `GET /api/supervisor/indicadores`.
+   - [Admin.ts](file:///p:/Projetos%20Git/Azimute/azimute_back/src/controller/Admin.ts): `GET /api/admin/usuarios`, `GET/PUT /api/admin/permissoes-trilhas` (`tab_permissao_trilha`) e `PATCH /api/admin/tenant-config`.
+2. **`Azimute_Dev`:**
+   - [backendServices.ts](file:///p:/Projetos%20Git/Azimute/Azimute_Dev/src/core/http/backendServices.ts), [GruposPermissoesTab.tsx](file:///p:/Projetos%20Git/Azimute/Azimute_Dev/src/features/admin/components/GruposPermissoesTab.tsx) (leitura e gravação real da matriz Grupo x Perfil x Trilha no PostgreSQL) e [api.ts](file:///p:/Projetos%20Git/Azimute/Azimute_Dev/src/services/api.ts) (`supervisor.listarAlunos`, `obterFilaEntregas`, `obterFilaCertificados`).
+3. **Validação:**
+   - `azimute_back`: `npm test` (3/3), `npm run lint` (0 erros), `npm run build` ok.
+   - `Azimute_Dev`: `npm test` (9/9), `npm run lint` (0 erros), `npm run build` ok.

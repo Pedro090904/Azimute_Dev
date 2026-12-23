@@ -128,4 +128,25 @@ export const backendServices = {
         body: JSON.stringify({ assunto, mensagem }),
       }),
   },
+
+  supervisor: {
+    alunos: () => apiRequest<Record<string, unknown>[]>('/supervisor/alunos'),
+    indicadores: () => apiRequest<Record<string, unknown>>('/supervisor/indicadores'),
+  },
+
+  admin: {
+    grupos: () => apiRequest<Record<string, unknown>[]>('/tenants/grupos'),
+    usuarios: () => apiRequest<Record<string, unknown>[]>('/admin/usuarios'),
+    permissoesTrilhas: () => apiRequest<Record<string, unknown>[]>('/admin/permissoes-trilhas'),
+    atualizarPermissoesTrilha: (idTrilha: string, idGrupo: string, perfisPermitidos: string[]) =>
+      apiRequest('/admin/permissoes-trilhas', {
+        method: 'PUT',
+        body: JSON.stringify({ idTrilha, idGrupo, perfisPermitidos }),
+      }),
+    atualizarTenantConfig: (config: Record<string, unknown>) =>
+      apiRequest('/admin/tenant-config', {
+        method: 'PATCH',
+        body: JSON.stringify({ config }),
+      }),
+  },
 };
