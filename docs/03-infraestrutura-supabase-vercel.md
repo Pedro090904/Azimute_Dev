@@ -22,3 +22,10 @@
 - **Variáveis de Ambiente previstas:**
   - `VITE_API_URL`: URL da API NestJS (Render/Koyeb na v1).
   - `VITE_DEMO_MODE`: `false` em produção (`true` apenas em ambiente de demonstração comercial).
+
+---
+
+## 3. URLs de Produção (Piloto)
+- **Front-end (Vercel):** `https://azimute-dev-gray.vercel.app` (Projeto `azimute-dev`, `prj_HpOrU3loEkigaiWRzq5RRTWNSGE1`)
+- **Back-end (Render):** `https://azimute-back.onrender.com` (API: `https://azimute-back.onrender.com/api`, Swagger: `https://azimute-back.onrender.com/api/docs`)
+- **Banco de Dados (Supabase):** `azimute-dev` (`kjkyhfnpuazelwepmyos`, `sa-east-1`)

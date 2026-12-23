@@ -40,6 +40,8 @@ export const backendServices = {
   trilhas: {
     listar: () => apiRequest<Record<string, unknown>[]>('/trilhas'),
     detalhe: (id: string) => apiRequest<Record<string, unknown>>(`/trilhas/${id}`),
+    matricular: (id: string) =>
+      apiRequest<Record<string, unknown>>(`/trilhas/${id}/matricular`, { method: 'POST' }),
   },
 
   sqlSandbox: {
@@ -53,6 +55,24 @@ export const backendServices = {
         body: JSON.stringify({ idEtapa, tipoEvento, metadados }),
       }),
     minhaEvolucao: () => apiRequest('/progresso/minha-evolucao'),
+    submeterQuiz: (
+      etapaId: string,
+      notaPercentual: number,
+      aprovado: boolean,
+      respostas: Record<string, string>,
+    ) =>
+      apiRequest(`/progresso/quizzes/${etapaId}/submeter`, {
+        method: 'POST',
+        body: JSON.stringify({ notaPercentual, aprovado, respostas }),
+      }),
+    obterAnotacao: (moduloId: string) =>
+      apiRequest<Record<string, unknown> | null>(`/progresso/anotacoes/${moduloId}`),
+    salvarAnotacao: (moduloId: string, conteudo: string) =>
+      apiRequest(`/progresso/anotacoes/${moduloId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ conteudo }),
+      }),
+    competencias: () => apiRequest<Record<string, unknown>[]>('/progresso/competencias'),
   },
 
   entregas: {

@@ -114,3 +114,33 @@
    - [Sanitize.ts](file:///p:/Projetos%20Git/Azimute/azimute_back/src/utils/Sanitize.ts): sanitização contra XSS aplicada em comentários, observações de entregas e chamados de suporte.
 2. **Conformidade LGPD no `Azimute_Dev`:**
    - Criada [PaginaPrivacidadeLGPD.tsx](file:///p:/Projetos%20Git/Azimute/Azimute_Dev/src/pages/PaginaPrivacidadeLGPD.tsx) na rota pública `/privacidade` ([App.tsx](file:///p:/Projetos%20Git/Azimute/Azimute_Dev/src/App.tsx)).
+
+---
+
+## Entrega 8 — Etapa A (P0): Autenticação Real, Convites e Permissões do Back-end (22/12/2026)
+
+### O que foi implementado
+1. **Seed de Usuários Iniciais no Supabase (`seed_initial_users_semob`):**
+   - Criados no tenant `semob` e grupo `sutinf` (senha padrão `Azimute@2026` com hash bcrypt):
+     - `admin@semob.df.gov.br` (`ADMIN`)
+     - `supervisor@semob.df.gov.br` (`SUPERVISOR`)
+     - `estagiario@semob.df.gov.br` (`ESTAGIARIO`)
+2. **Login JWT Real e Hidratação de Permissões:**
+   - [TelaLogin.tsx](file:///p:/Projetos%20Git/Azimute/Azimute_Dev/src/pages/TelaLogin.tsx) conectado ao `backendServices.auth.login()`.
+   - [AppContext.tsx](file:///p:/Projetos%20Git/Azimute/Azimute_Dev/src/context/AppContext.tsx) hidratando `grupos`, `rotasPermitidas` e `permissoesServicos` via `GET /auth/me`.
+   - [ProtectedRoute.tsx](file:///p:/Projetos%20Git/Azimute/Azimute_Dev/src/core/auth/ProtectedRoute.tsx), [Can.tsx](file:///p:/Projetos%20Git/Azimute/Azimute_Dev/src/core/auth/Can.tsx) e [ModulesContext.tsx](file:///p:/Projetos%20Git/Azimute/Azimute_Dev/src/core/auth/ModulesContext.tsx) consumindo diretamente as permissões reais retornadas pela API.
+3. **Aceite de Convite:**
+   - Criada [TelaAceiteConvite.tsx](file:///p:/Projetos%20Git/Azimute/Azimute_Dev/src/pages/TelaAceiteConvite.tsx) nas rotas públicas `/convite` e `/convite/:token` consumindo `POST /invites/accept`.
+
+---
+
+## Entrega 9 — Etapa B (P1): Estudo do Aluno Conectado ao PostgreSQL (22/12/2026)
+
+### O que foi implementado
+1. **Novos endpoints no `azimute_back`:**
+   - `POST /api/trilhas/:id/matricular` e `GET /api/trilhas/:id` retornando `tab_bloco_conteudo` ([Track.ts](file:///p:/Projetos%20Git/Azimute/azimute_back/src/controller/Track.ts)).
+   - `POST /api/progresso/quizzes/:etapaId/submeter`, `GET/PUT /api/progresso/anotacoes/:moduloId` (sanitizado) e `GET /api/progresso/competencias` ([Progress.ts](file:///p:/Projetos%20Git/Azimute/azimute_back/src/controller/Progress.ts)).
+2. **Seed de Conteúdos SEMOB no Supabase (`seed_semob_modules_and_competencies`):**
+   - Criado [10-seed-conteudos-semob.sql](file:///p:/Projetos%20Git/Azimute/Azimute_Dev/docs/10-seed-conteudos-semob.sql) populando os 4 módulos (`mod-01-git`..`mod-04-frontend`), 8 etapas, blocos de conteúdo, 5 competências, 3 artigos da biblioteca e 4 termos no glossário.
+3. **Front-end `Azimute_Dev` conectado à API real:**
+   - [backendServices.ts](file:///p:/Projetos%20Git/Azimute/Azimute_Dev/src/core/http/backendServices.ts), [SemobSqlSandbox.tsx](file:///p:/Projetos%20Git/Azimute/Azimute_Dev/src/features/sql/SemobSqlSandbox.tsx) (carregando `script_ddl_seed` e questões do PostgreSQL quando autenticado) e [api.ts](file:///p:/Projetos%20Git/Azimute/Azimute_Dev/src/services/api.ts) (`trilhas.listar`, `trilhas.obterPorId`, `competencias.listarDoAluno`).

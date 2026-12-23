@@ -15,10 +15,10 @@ export const Can: React.FC<CanProps> = ({
   children,
   fallback = null,
 }) => {
-  const { currentUser } = useApp();
-  const permissoes = resolverPermissoesPorPerfil(currentUser.role);
+  const { currentUser, permissoes } = useApp();
+  const permsAtivas = permissoes || resolverPermissoesPorPerfil(currentUser.role);
 
-  if (!verificarAcesso(permissoes, endpoint, action)) {
+  if (!verificarAcesso(permsAtivas, endpoint, action)) {
     return <>{fallback}</>;
   }
 

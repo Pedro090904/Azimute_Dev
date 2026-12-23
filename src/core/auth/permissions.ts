@@ -1,7 +1,7 @@
 import { UserRole } from '../../types';
 import { ContextoPermissoes, GrupoUsuario, NivelPermissao, RegraAcessoTrilha } from './types';
 
-export const ROTAS_PUBLICAS = ['/', '/login', '/validar', '/suporte', '/privacidade', '/404'];
+export const ROTAS_PUBLICAS = ['/', '/login', '/convite', '/validar', '/suporte', '/privacidade', '/404'];
 
 const MAPA_PERMISSOES_PADRAO: Record<UserRole, Omit<ContextoPermissoes, 'grupos'>> = {
   aluno: {

@@ -17,6 +17,7 @@ import { CompetenciasAluno } from './pages/CompetenciasAluno';
 import { CentralNotificacoes } from './pages/CentralNotificacoes';
 import { PerfilPreferencias } from './pages/PerfilPreferencias';
 import { TelaLogin } from './pages/TelaLogin';
+import { TelaAceiteConvite } from './pages/TelaAceiteConvite';
 import { Biblioteca } from './pages/Biblioteca';
 import { CertificadosLista } from './pages/CertificadosLista';
 import { ValidacaoPublica } from './pages/ValidacaoPublica';
@@ -48,6 +49,8 @@ export const App: React.FC = () => {
               <Routes>
             {/* Auth & Profile [FASE 2] */}
             <Route path="/login" element={<TelaLogin />} />
+            <Route path="/convite" element={<TelaAceiteConvite />} />
+            <Route path="/convite/:token" element={<TelaAceiteConvite />} />
             <Route path="/perfil" element={<PerfilPreferencias />} />
             <Route path="/notificacoes" element={<CentralNotificacoes />} />
 

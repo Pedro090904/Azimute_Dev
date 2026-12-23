@@ -4,6 +4,7 @@ import { ShieldAlert, ArrowLeft, UserCheck } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { UserRole } from '../../types';
 import { resolverPermissoesPorPerfil, verificarAcesso } from './permissions';
+import { ENV } from '../config/env';
 
 interface ProtectedRouteProps {
   endpoint: string;
@@ -16,10 +17,10 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   rolesPermitidos,
   children,
 }) => {
-  const { currentUser, setRole } = useApp();
-  const permissoes = resolverPermissoesPorPerfil(currentUser.role);
+  const { currentUser, permissoes, setRole } = useApp();
+  const permsAtivas = permissoes || resolverPermissoesPorPerfil(currentUser.role);
 
-  const acessoPorRota = verificarAcesso(permissoes, endpoint, 'LEITURA');
+  const acessoPorRota = verificarAcesso(permsAtivas, endpoint, 'LEITURA');
   const acessoPorRole = rolesPermitidos ? rolesPermitidos.includes(currentUser.role) : true;
 
   if (!acessoPorRota || !acessoPorRole) {
@@ -41,7 +42,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
           </p>
         </div>
 
-        {rolesPermitidos && rolesPermitidos.length > 0 && (
+        {ENV.DEMO_MODE && rolesPermitidos && rolesPermitidos.length > 0 && (
           <div className="p-4 bg-slate-100 dark:bg-slate-800/80 rounded-xl max-w-md mx-auto space-y-3 border border-slate-200 dark:border-slate-700 text-xs">
             <span className="font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-center gap-1.5">
               <UserCheck className="w-4 h-4 text-brand-600 dark:text-brand-400" />

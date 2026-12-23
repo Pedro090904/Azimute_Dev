@@ -12,18 +12,18 @@ interface ModulesContextType {
 const ModulesContext = createContext<ModulesContextType | undefined>(undefined);
 
 export const ModulesProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { currentUser } = useApp();
+  const { currentUser, permissoes } = useApp();
 
   const modulos = useMemo(() => {
-    const permissoes = resolverPermissoesPorPerfil(currentUser.role);
+    const permsAtivas = permissoes || resolverPermissoesPorPerfil(currentUser.role);
     return fullRegistry.filter((mod) => {
       if (!mod.ativo) return false;
       if (mod.publico) return true;
-      const temPrincipal = verificarAcesso(permissoes, mod.rota, 'LEITURA');
-      const temSubmenu = mod.subMenus?.some((sub) => verificarAcesso(permissoes, sub.rota, 'LEITURA'));
+      const temPrincipal = verificarAcesso(permsAtivas, mod.rota, 'LEITURA');
+      const temSubmenu = mod.subMenus?.some((sub) => verificarAcesso(permsAtivas, sub.rota, 'LEITURA'));
       return Boolean(temPrincipal || temSubmenu);
     });
-  }, [currentUser.role]);
+  }, [currentUser.role, permissoes]);
 
   return (
     <ModulesContext.Provider value={{ modulos, loading: false }}>

@@ -3,9 +3,18 @@ import { User, UserRole, BrandTheme, BrandConfig, Idioma, PreferenciasNotificaca
 import { BRANDS } from '../services/mockData';
 import { TRANSLATIONS } from '../i18n/translations';
 import { api } from '../services/api';
+import { ENV } from '../core/config/env';
+import { tokenStorage } from '../core/http/apiClient';
+import { backendServices, LoginResponse } from '../core/http/backendServices';
+import { resolverPermissoesPorPerfil } from '../core/auth/permissions';
+import { ContextoPermissoes } from '../core/auth/types';
 
 interface AppContextType {
   currentUser: User;
+  estaAutenticado: boolean;
+  permissoes: ContextoPermissoes;
+  autenticarComApi: (res: LoginResponse) => void;
+  logout: () => void;
   setRole: (role: UserRole) => void;
   updatePreferences: (prefs: Partial<PreferenciasNotificacao>) => void;
   setLoginMethod: (method: 'proprio' | 'sso_institucional') => void;
@@ -89,6 +98,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [themeMode, setThemeMode] = useState<'light' | 'dark'>('light');
   const [fontSizeAdjustment, setFontSizeAdjustment] = useState<'normal' | 'large' | 'larger'>('normal');
   const [notificacoes, setNotificacoes] = useState<NotificacaoItem[]>([]);
+  const [estaAutenticado, setEstaAutenticado] = useState<boolean>(() => Boolean(tokenStorage.getToken()));
+  const [permissoes, setPermissoes] = useState<ContextoPermissoes>(() =>
+    resolverPermissoesPorPerfil(DEFAULT_USER.role)
+  );
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isDossierOpen, setIsDossierOpen] = useState(false);
   const [isWireframesOpen, setIsWireframesOpen] = useState(false);
@@ -204,6 +217,77 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setNotificacoes(lista);
   };
 
+  const mapearPerfilApi = (perfil: string): UserRole => {
+    const p = (perfil || '').toUpperCase();
+    if (p === 'ADMIN' || p === 'SUPER_ADMIN') return 'admin';
+    if (p === 'SUPERVISOR') return 'supervisor';
+    if (p === 'DEV') return 'dev';
+    if (p === 'SERVIDOR') return 'servidor';
+    return 'aluno';
+  };
+
+  const autenticarComApi = useCallback((res: LoginResponse) => {
+    const role = mapearPerfilApi(res.usuario.perfil);
+    const userReal: User = {
+      ...DEFAULT_USER,
+      id: res.usuario.id,
+      nome: res.usuario.nome,
+      email: res.usuario.email,
+      avatarUrl: res.usuario.avatarUrl,
+      cargo: res.usuario.perfil,
+      area: res.grupos?.[0]?.nome || 'Geral',
+      role,
+      metodoLogin: 'proprio',
+    };
+    setCurrentUser(userReal);
+    setPermissoes({
+      grupos: res.grupos || [],
+      rotasPermitidas: res.rotasPermitidas || ['/'],
+      permissoesServicos: res.permissoesServicos || {},
+    });
+    setEstaAutenticado(true);
+    localStorage.setItem('azimute_f2_user', JSON.stringify(userReal));
+  }, []);
+
+  const logout = useCallback(() => {
+    backendServices.auth.logout();
+    setEstaAutenticado(false);
+    localStorage.removeItem('azimute_f2_user');
+    setCurrentUser(DEFAULT_USER);
+    setPermissoes(resolverPermissoesPorPerfil(DEFAULT_USER.role));
+  }, []);
+
+  useEffect(() => {
+    if (!tokenStorage.getToken()) {
+      setPermissoes(resolverPermissoesPorPerfil(currentUser.role));
+      return;
+    }
+    backendServices.auth
+      .me()
+      .then((me) => {
+        const role = mapearPerfilApi(String(me.perfil || ''));
+        setCurrentUser((prev) => ({
+          ...prev,
+          id: String(me.sub || prev.id),
+          nome: String(me.nome || prev.nome),
+          email: String(me.email || prev.email),
+          cargo: String(me.perfil || prev.cargo),
+          role,
+        }));
+        setPermissoes({
+          grupos: (me.grupos as ContextoPermissoes['grupos']) || [],
+          rotasPermitidas: (me.rotasPermitidas as string[]) || ['/'],
+          permissoesServicos: (me.permissoesServicos as ContextoPermissoes['permissoesServicos']) || {},
+        });
+        setEstaAutenticado(true);
+      })
+      .catch(() => {
+        if (!ENV.DEMO_MODE) {
+          logout();
+        }
+      });
+  }, [logout]);
+
   const setBrand = (brand: BrandTheme) => {
     setActiveBrand(brand);
   };
@@ -230,6 +314,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     <AppContext.Provider
       value={{
         currentUser,
+        estaAutenticado,
+        permissoes,
+        autenticarComApi,
+        logout,
         setRole,
         updatePreferences,
         setLoginMethod,

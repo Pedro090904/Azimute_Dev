@@ -23,6 +23,8 @@ import {
 import { buildDdlSeedFromTabelas, validateStudentQuery } from '../core/sql/sqlSandboxEngine';
 import { podeVisualizarTrilha } from '../core/auth/permissions';
 import { GrupoUsuario } from '../core/auth/types';
+import { tokenStorage } from '../core/http/apiClient';
+import { backendServices } from '../core/http/backendServices';
 import {
   TRILHA_DESENVOLVEDOR_SEMOB,
   TRILHA_SECRETARIA_FASE2,
@@ -77,6 +79,30 @@ function saveAllTrilhasStored(trilhas: Trilha[]): void {
 export const api = {
   trilhas: {
     async listar(gruposUsuario?: GrupoUsuario[]): Promise<Trilha[]> {
+      if (tokenStorage.getToken()) {
+        try {
+          const rows = await backendServices.trilhas.listar();
+          if (Array.isArray(rows) && rows.length > 0) {
+            return rows.map((r) => ({
+              id: String(r.id_trilha),
+              titulo: String(r.titulo),
+              sigla: String(r.slug || 'TRL').slice(0, 6).toUpperCase(),
+              descricao: String(r.descricao || ''),
+              publicoAlvo: String(r.audiencia || 'INTERNO'),
+              cargaHorariaHoras: Number(r.carga_horaria_h || 0),
+              area: 'desenvolvimento',
+              tipoTrilha: 'obrigatoria',
+              obrigatoria: true,
+              inscrito: true,
+              status: 'em_andamento',
+              fase: 'MVP',
+              etapas: [],
+            }));
+          }
+        } catch {
+          // Fallback local se offline
+        }
+      }
       const todas = getAllTrilhasStored();
       if (!gruposUsuario || gruposUsuario.length === 0) {
         return todas;
@@ -85,6 +111,68 @@ export const api = {
     },
 
     async obterPorId(id: string): Promise<Trilha | null> {
+      if (tokenStorage.getToken()) {
+        try {
+          const r = await backendServices.trilhas.detalhe(id);
+          if (r && r.id_trilha) {
+            const modulos = (r.modulos as Array<{
+              titulo: string;
+              etapas: Array<{
+                id_etapa: string;
+                ordem: number;
+                titulo: string;
+                tipo_etapa: string;
+                obrigatoria: boolean;
+                blocos?: Array<{ id_bloco: string; tipo_bloco: string; conteudo_json: Record<string, unknown> }>;
+              }>;
+            }>) || [];
+
+            const etapas: Etapa[] = modulos.flatMap((m) =>
+              (m.etapas || []).map((e) => ({
+                id: e.id_etapa,
+                trilhaId: String(r.id_trilha),
+                ordem: e.ordem,
+                titulo: `${m.titulo} — ${e.titulo}`,
+                descricaoCurta: m.titulo,
+                tipo:
+                  e.tipo_etapa === 'QUIZ' ? 'quiz'
+                  : e.tipo_etapa === 'DESAFIO_SQL' ? 'desafio_sql'
+                  : e.tipo_etapa === 'DESAFIO_REPO' ? 'entrega_codigo'
+                  : 'manual',
+                tempoEstimadoMinutos: 30,
+                status: 'disponivel',
+                obrigatoria: e.obrigatoria,
+                versao: '1.0.0',
+                dataUltimaRevisao: new Date().toLocaleDateString('pt-BR'),
+                blocos: (e.blocos || []).map((b) => ({
+                  id: b.id_bloco,
+                  tipo: 'texto',
+                  titulo: String(b.conteudo_json?.titulo || ''),
+                  conteudo: String(b.conteudo_json?.conteudo || ''),
+                })),
+              })),
+            );
+
+            return {
+              id: String(r.id_trilha),
+              titulo: String(r.titulo),
+              sigla: String(r.slug || 'TRL').slice(0, 6).toUpperCase(),
+              descricao: String(r.descricao || ''),
+              publicoAlvo: String(r.audiencia || 'INTERNO'),
+              cargaHorariaHoras: Number(r.carga_horaria_h || 0),
+              area: 'desenvolvimento',
+              tipoTrilha: 'obrigatoria',
+              obrigatoria: true,
+              inscrito: true,
+              status: 'em_andamento',
+              fase: 'MVP',
+              etapas,
+            };
+          }
+        } catch {
+          // Fallback local se offline
+        }
+      }
       const todas = getAllTrilhasStored();
       return todas.find(t => t.id === id) || null;
     },
@@ -359,6 +447,30 @@ export const api = {
 
   competencias: {
     async listarDoAluno(): Promise<CompetenciaAluno[]> {
+      if (tokenStorage.getToken()) {
+        try {
+          const rows = await backendServices.progresso.competencias();
+          if (Array.isArray(rows) && rows.length > 0) {
+            return rows.map((r) => {
+              const pct = Number(r.nivel_percentual || 0);
+              return {
+                id: String(r.id_competencia),
+                nome: String(r.nome),
+                area: String(r.categoria || 'Geral'),
+                nivel: pct >= 85 ? 'consolidada' : pct >= 50 ? 'proficiente' : 'em_desenvolvimento',
+                pontuacaoAtual: pct,
+                pontuacaoAnterior: 0,
+                etapasRelacionadas: 2,
+                etapasConcluidas: pct >= 50 ? 1 : 0,
+                recomendacao: 'Continue avançando nas etapas práticas desta trilha.',
+                linkPratica: '/trilhas',
+              };
+            });
+          }
+        } catch {
+          // Fallback local se offline
+        }
+      }
       return COMPETENCIAS_ALUNO_MOCK;
     },
 

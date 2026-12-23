@@ -1,13 +1,21 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Database, Play, HelpCircle, CheckCircle2, AlertTriangle, Code2, Eye } from 'lucide-react';
-import { SEMOB_SCHEMA_TABLES, SEMOB_SQL_QUESTIONS } from '../../core/sql/semobSqlQuestions';
+import { SEMOB_SCHEMA_TABLES, SEMOB_SQL_QUESTIONS, SemobSqlQuestion } from '../../core/sql/semobSqlQuestions';
 import { validateStudentQuery, SqlValidationReport } from '../../core/sql/sqlSandboxEngine';
+import { tokenStorage } from '../../core/http/apiClient';
+import { backendServices } from '../../core/http/backendServices';
 
 interface SemobSqlSandboxProps {
+  cenarioSlug?: string;
   onQuestionPassed?: (questionId: string) => void;
 }
 
-export const SemobSqlSandbox: React.FC<SemobSqlSandboxProps> = ({ onQuestionPassed }) => {
+export const SemobSqlSandbox: React.FC<SemobSqlSandboxProps> = ({
+  cenarioSlug = 'semob-dados-mobilidade',
+  onQuestionPassed,
+}) => {
+  const [questions, setQuestions] = useState<SemobSqlQuestion[]>(SEMOB_SQL_QUESTIONS);
+  const [scriptDdlSeed, setScriptDdlSeed] = useState<string | undefined>(undefined);
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [sql, setSql] = useState('SELECT cd_linha, tx_linha\nFROM tab_linha tl;');
   const [showHint, setShowHint] = useState(false);
@@ -16,7 +24,44 @@ export const SemobSqlSandbox: React.FC<SemobSqlSandboxProps> = ({ onQuestionPass
   const [report, setReport] = useState<SqlValidationReport | null>(null);
   const [passedIds, setPassedIds] = useState<string[]>([]);
 
-  const question = SEMOB_SQL_QUESTIONS[selectedIdx];
+  useEffect(() => {
+    if (!tokenStorage.getToken()) return;
+    backendServices.sqlSandbox
+      .obterCenario(cenarioSlug)
+      .then((cenario) => {
+        if (typeof cenario.script_ddl_seed === 'string') {
+          setScriptDdlSeed(cenario.script_ddl_seed);
+        }
+        const qs = cenario.questoes as Array<{
+          codigo: string;
+          grupo?: string;
+          enunciado: string;
+          dica?: string;
+          sql_gabarito: string;
+          pontos?: number;
+        }>;
+        if (Array.isArray(qs) && qs.length > 0) {
+          setQuestions(
+            qs.map((q) => ({
+              id: q.codigo,
+              part: 'parte1',
+              partLabel: q.grupo || 'Desafio SQL',
+              points: q.pontos || 4,
+              title: `${q.codigo}. ${q.enunciado}`,
+              badge: q.grupo || 'SQL',
+              hint: q.dica || '',
+              explanation: 'Validado dinamicamente contra o cenário do PostgreSQL.',
+              answerSql: q.sql_gabarito,
+            })),
+          );
+        }
+      })
+      .catch(() => {
+        // Fallback para questões locais se offline
+      });
+  }, [cenarioSlug]);
+
+  const question = questions[selectedIdx] || questions[0];
 
   const handleSelectQuestion = (idx: number) => {
     setSelectedIdx(idx);
@@ -27,7 +72,12 @@ export const SemobSqlSandbox: React.FC<SemobSqlSandboxProps> = ({ onQuestionPass
 
   const handleExecute = () => {
     const requireWhere = question.id !== 'a' && question.id !== 'x';
-    const res = validateStudentQuery(sql, question.answerSql, requireWhere);
+    const res = validateStudentQuery(
+      sql,
+      question.answerSql,
+      requireWhere,
+      scriptDdlSeed ? { scriptDdlSeed, cenarioKey: cenarioSlug } : undefined,
+    );
     setReport(res);
     if (res.passed && !passedIds.includes(question.id)) {
       setPassedIds((prev) => [...prev, question.id]);
@@ -45,12 +95,12 @@ export const SemobSqlSandbox: React.FC<SemobSqlSandboxProps> = ({ onQuestionPass
             <span>Desafio SQL SEMOB — 25 Questões (a..y) • Motor AlaSQL em Memória</span>
           </div>
           <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
-            {passedIds.length} / {SEMOB_SQL_QUESTIONS.length} resolvidas
+            {passedIds.length} / {questions.length} resolvidas
           </span>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
-          {SEMOB_SQL_QUESTIONS.map((q, idx) => {
+          {questions.map((q, idx) => {
             const isSelected = idx === selectedIdx;
             const isPassed = passedIds.includes(q.id);
             return (
