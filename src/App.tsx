@@ -1,7 +1,8 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AppProvider } from './context/AppContext';
+import { AppProvider, useApp } from './context/AppContext';
+import { ENV } from './core/config/env';
 import { TenantProvider } from './core/tenant/TenantContext';
 import { ModulesProvider } from './core/auth/ModulesContext';
 import { ProtectedRoute } from './core/auth/ProtectedRoute';
@@ -37,6 +38,14 @@ const queryClient = new QueryClient({
   },
 });
 
+const RequireAuth: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { estaAutenticado } = useApp();
+  if (!ENV.DEMO_MODE && !estaAutenticado) {
+    return <Navigate to="/login" replace />;
+  }
+  return <>{children}</>;
+};
+
 export const App: React.FC = () => {
   return (
     <QueryClientProvider client={queryClient}>
@@ -51,41 +60,45 @@ export const App: React.FC = () => {
             <Route path="/login" element={<TelaLogin />} />
             <Route path="/convite" element={<TelaAceiteConvite />} />
             <Route path="/convite/:token" element={<TelaAceiteConvite />} />
-            <Route path="/perfil" element={<PerfilPreferencias />} />
-            <Route path="/notificacoes" element={<CentralNotificacoes />} />
+            <Route path="/perfil" element={<RequireAuth><PerfilPreferencias /></RequireAuth>} />
+            <Route path="/notificacoes" element={<RequireAuth><CentralNotificacoes /></RequireAuth>} />
 
             {/* Aluno & General Routes */}
-            <Route path="/" element={<DashboardAluno />} />
-            <Route path="/trilhas" element={<TrilhasLista />} />
-            <Route path="/trilhas/:trilhaId" element={<TrilhaDetalhe />} />
-            <Route path="/trilhas/:trilhaId/etapas/:etapaId" element={<EtapaVisualizador />} />
+            <Route path="/" element={<RequireAuth><DashboardAluno /></RequireAuth>} />
+            <Route path="/trilhas" element={<RequireAuth><TrilhasLista /></RequireAuth>} />
+            <Route path="/trilhas/:trilhaId" element={<RequireAuth><TrilhaDetalhe /></RequireAuth>} />
+            <Route path="/trilhas/:trilhaId/etapas/:etapaId" element={<RequireAuth><EtapaVisualizador /></RequireAuth>} />
             <Route
               path="/sql-sandbox"
               element={
-                <ProtectedRoute endpoint="/trilhas">
-                  <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
-                    <SemobSqlSandbox />
-                  </div>
-                </ProtectedRoute>
+                <RequireAuth>
+                  <ProtectedRoute endpoint="/trilhas">
+                    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+                      <SemobSqlSandbox />
+                    </div>
+                  </ProtectedRoute>
+                </RequireAuth>
               }
             />
-            <Route path="/competencias" element={<CompetenciasAluno />} />
+            <Route path="/competencias" element={<RequireAuth><CompetenciasAluno /></RequireAuth>} />
 
             {/* Biblioteca & Knowledge Base */}
             <Route path="/biblioteca" element={<Biblioteca />} />
             <Route path="/biblioteca/:conteudoId" element={<Biblioteca />} />
 
             {/* Certificados & Public Validation */}
-            <Route path="/certificados" element={<CertificadosLista />} />
+            <Route path="/certificados" element={<RequireAuth><CertificadosLista /></RequireAuth>} />
             <Route path="/validar" element={<ValidacaoPublica />} />
 
             {/* Supervisor / Orientation Routes (Protected) */}
             <Route
               path="/supervisor"
               element={
-                <ProtectedRoute endpoint="/supervisor" rolesPermitidos={['supervisor', 'admin']}>
-                  <SupervisorPainel />
-                </ProtectedRoute>
+                <RequireAuth>
+                  <ProtectedRoute endpoint="/supervisor" rolesPermitidos={['supervisor', 'admin']}>
+                    <SupervisorPainel />
+                  </ProtectedRoute>
+                </RequireAuth>
               }
             />
 
@@ -93,9 +106,11 @@ export const App: React.FC = () => {
             <Route
               path="/admin"
               element={
-                <ProtectedRoute endpoint="/admin" rolesPermitidos={['admin']}>
-                  <AdminPainel />
-                </ProtectedRoute>
+                <RequireAuth>
+                  <ProtectedRoute endpoint="/admin" rolesPermitidos={['admin']}>
+                    <AdminPainel />
+                  </ProtectedRoute>
+                </RequireAuth>
               }
             />
 
