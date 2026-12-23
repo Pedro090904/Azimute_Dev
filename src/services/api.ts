@@ -382,6 +382,35 @@ export const api = {
 
   biblioteca: {
     async listar(busca = '', categoria = 'todos', escopo = 'todos'): Promise<ConteudoBiblioteca[]> {
+      if (tokenStorage.getToken()) {
+        try {
+          const rows = await backendServices.biblioteca.artigos(busca);
+          if (Array.isArray(rows) && rows.length > 0) {
+            return rows.map((r) => ({
+              id: String(r.id_artigo),
+              titulo: String(r.titulo),
+              resumo: String(r.conteudo_md || '').slice(0, 140),
+              categoria: 'manual',
+              area: String(r.categoria || 'Geral'),
+              tags: [String(r.categoria || 'Geral')],
+              escopo: 'institucional',
+              tempoLeituraMinutos: 10,
+              versao: '1.0.0',
+              dataRevisao: '2026',
+              conteudoBlocos: [
+                {
+                  id: `blk-${String(r.id_artigo)}`,
+                  tipo: 'texto',
+                  titulo: String(r.titulo),
+                  conteudo: String(r.conteudo_md || ''),
+                },
+              ],
+            }));
+          }
+        } catch {
+          // Fallback local se offline
+        }
+      }
       let lista = BIBLIOTECA_CONTEUDOS;
       if (categoria !== 'todos') {
         lista = lista.filter(item => item.categoria === categoria);
@@ -427,10 +456,40 @@ export const api = {
 
   notificacoes: {
     async listar(): Promise<NotificacaoItem[]> {
+      if (tokenStorage.getToken()) {
+        try {
+          const rows = await backendServices.suporte.notificacoes();
+          return rows.map((r) => ({
+            id: String(r.id_notificacao),
+            titulo: String(r.titulo),
+            mensagem: String(r.mensagem),
+            dataHora: String(r.criado_em || ''),
+            lida: Boolean(r.lida),
+            tipo: 'conteudo',
+          }));
+        } catch {
+          // Fallback local
+        }
+      }
       return getStored<NotificacaoItem[]>('notificacoes', NOTIFICACOES_MOCK);
     },
 
     async marcarComoLida(id: string): Promise<NotificacaoItem[]> {
+      if (tokenStorage.getToken()) {
+        try {
+          const rows = await backendServices.suporte.marcarLida(id);
+          return rows.map((r) => ({
+            id: String(r.id_notificacao),
+            titulo: String(r.titulo),
+            mensagem: String(r.mensagem),
+            dataHora: String(r.criado_em || ''),
+            lida: Boolean(r.lida),
+            tipo: 'conteudo',
+          }));
+        } catch {
+          // Fallback local
+        }
+      }
       const lista = getStored<NotificacaoItem[]>('notificacoes', NOTIFICACOES_MOCK);
       const atualizada = lista.map(n => (n.id === id ? { ...n, lida: true } : n));
       setStored('notificacoes', atualizada);
@@ -438,6 +497,21 @@ export const api = {
     },
 
     async marcarTodasComoLidas(): Promise<NotificacaoItem[]> {
+      if (tokenStorage.getToken()) {
+        try {
+          const rows = await backendServices.suporte.marcarTodasLidas();
+          return rows.map((r) => ({
+            id: String(r.id_notificacao),
+            titulo: String(r.titulo),
+            mensagem: String(r.mensagem),
+            dataHora: String(r.criado_em || ''),
+            lida: Boolean(r.lida),
+            tipo: 'conteudo',
+          }));
+        } catch {
+          // Fallback local
+        }
+      }
       const lista = getStored<NotificacaoItem[]>('notificacoes', NOTIFICACOES_MOCK);
       const atualizada = lista.map(n => ({ ...n, lida: true }));
       setStored('notificacoes', atualizada);
@@ -551,10 +625,78 @@ export const api = {
 
   certificados: {
     async listar(): Promise<Certificado[]> {
+      if (tokenStorage.getToken()) {
+        try {
+          const rows = await backendServices.certificados.meus();
+          return rows.map((r) => ({
+            id: String(r.id_certificado),
+            codigoValidacao: String(r.codigo_validacao),
+            trilhaId: String(r.trilha_slug || ''),
+            trilhaTitulo: String(r.trilha_titulo || ''),
+            alunoId: '',
+            alunoNome: 'Usuário Autenticado',
+            alunoCpfMascarado: '***.***.***-**',
+            cargaHoraria: Number(r.carga_horaria_h || 0),
+            processoSei: r.processo_sei ? String(r.processo_sei) : 'Não exigido',
+            dataEmissao: r.aprovado_em ? String(r.aprovado_em) : undefined,
+            status:
+              r.status === 'EMITIDO' ? 'emitido'
+              : r.status === 'REVOGADO' ? 'anulado'
+              : 'aguardando_aprovacao',
+            ementa: Array.isArray(r.ementa_snapshot_json) ? (r.ementa_snapshot_json as string[]) : [],
+            assinaturaSubsecretario: {
+              nome: 'SUTINF / SEMOB-DF',
+              cargo: 'Subsecretaria de Tecnologia da Informação',
+              orgao: 'SEMOB-DF',
+            },
+            assinaturaSupervisor: {
+              nome: 'Orientação Técnica',
+              cargo: 'Supervisor Técnico',
+              orgao: 'SUTINF',
+            },
+          }));
+        } catch {
+          // Fallback local
+        }
+      }
       return getStored<Certificado[]>('certificados', [CERTIFICADO_EXEMPLO, CERTIFICADO_AVULSA_EXEMPLO]);
     },
 
     async obterPorCodigo(codigo: string): Promise<Certificado | null> {
+      try {
+        const r = await backendServices.certificados.validarPublico(codigo.trim());
+        if (r && r.codigo_validacao) {
+          return {
+            id: String(r.id_certificado),
+            codigoValidacao: String(r.codigo_validacao),
+            trilhaId: String(r.tenant_slug || ''),
+            trilhaTitulo: String(r.trilha_titulo || ''),
+            alunoId: '',
+            alunoNome: String(r.aluno_nome || ''),
+            alunoCpfMascarado: '***.***.***-**',
+            cargaHoraria: Number(r.carga_horaria_h || 0),
+            processoSei: r.processo_sei ? String(r.processo_sei) : 'Não exigido',
+            dataEmissao: r.aprovado_em ? String(r.aprovado_em) : undefined,
+            status:
+              r.status === 'EMITIDO' ? 'emitido'
+              : r.status === 'REVOGADO' ? 'anulado'
+              : 'aguardando_aprovacao',
+            ementa: Array.isArray(r.ementa_snapshot_json) ? (r.ementa_snapshot_json as string[]) : [],
+            assinaturaSubsecretario: {
+              nome: String(r.tenant_nome || 'Azimute Dev'),
+              cargo: 'Homologação Oficial',
+              orgao: String(r.tenant_nome || 'Azimute Dev'),
+            },
+            assinaturaSupervisor: {
+              nome: 'Orientação Técnica',
+              cargo: 'Supervisor Técnico',
+              orgao: String(r.tenant_nome || 'Azimute Dev'),
+            },
+          };
+        }
+      } catch {
+        // Fallback local se não encontrado na API ou offline
+      }
       const normalizado = codigo.trim().toUpperCase();
       const lista = await api.certificados.listar();
       const encontrado = lista.find(c => c.codigoValidacao.toUpperCase() === normalizado);

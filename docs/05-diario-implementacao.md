@@ -144,3 +144,15 @@
    - Criado [10-seed-conteudos-semob.sql](file:///p:/Projetos%20Git/Azimute/Azimute_Dev/docs/10-seed-conteudos-semob.sql) populando os 4 módulos (`mod-01-git`..`mod-04-frontend`), 8 etapas, blocos de conteúdo, 5 competências, 3 artigos da biblioteca e 4 termos no glossário.
 3. **Front-end `Azimute_Dev` conectado à API real:**
    - [backendServices.ts](file:///p:/Projetos%20Git/Azimute/Azimute_Dev/src/core/http/backendServices.ts), [SemobSqlSandbox.tsx](file:///p:/Projetos%20Git/Azimute/Azimute_Dev/src/features/sql/SemobSqlSandbox.tsx) (carregando `script_ddl_seed` e questões do PostgreSQL quando autenticado) e [api.ts](file:///p:/Projetos%20Git/Azimute/Azimute_Dev/src/services/api.ts) (`trilhas.listar`, `trilhas.obterPorId`, `competencias.listarDoAluno`).
+
+---
+
+## Entrega 10 — Etapa C (P1): Biblioteca FTS, Certificados, Notificações, Chamados e Preferências (22/12/2026)
+
+### O que foi implementado
+1. **Novos endpoints no `azimute_back`:**
+   - [Certificate.ts](file:///p:/Projetos%20Git/Azimute/azimute_back/src/controller/Certificate.ts): `GET /api/certificados/meus` e `POST /api/certificados/:id/revogar`.
+   - [Support.ts](file:///p:/Projetos%20Git/Azimute/azimute_back/src/controller/Support.ts): `PATCH /api/suporte/notificacoes/:id/lida`, `PATCH /api/suporte/notificacoes/ler-todas` e `GET /api/suporte/chamados`.
+   - [Auth.ts](file:///p:/Projetos%20Git/Azimute/azimute_back/src/controller/Auth.ts): `PATCH /api/auth/preferencias`.
+2. **Conexão no `Azimute_Dev`:**
+   - [backendServices.ts](file:///p:/Projetos%20Git/Azimute/Azimute_Dev/src/core/http/backendServices.ts) e [api.ts](file:///p:/Projetos%20Git/Azimute/Azimute_Dev/src/services/api.ts) conectados em `biblioteca.listar` (FTS), `notificacoes.*` e `certificados.*`.

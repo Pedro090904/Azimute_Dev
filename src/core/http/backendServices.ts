@@ -34,6 +34,11 @@ export const backendServices = {
       return res;
     },
     me: () => apiRequest<Record<string, unknown>>('/auth/me'),
+    atualizarPreferencias: (preferencias: Record<string, unknown>) =>
+      apiRequest<Record<string, unknown>>('/auth/preferencias', {
+        method: 'PATCH',
+        body: JSON.stringify({ preferencias }),
+      }),
     logout: () => tokenStorage.clearToken(),
   },
 
@@ -91,11 +96,17 @@ export const backendServices = {
 
   certificados: {
     validarPublico: (codigo: string) => apiRequest<Record<string, unknown>>(`/certificados/validar/${codigo}`),
+    meus: () => apiRequest<Record<string, unknown>[]>('/certificados/meus'),
     fila: () => apiRequest<Record<string, unknown>[]>('/certificados/fila'),
     homologar: (idCertificado: string, processoSei?: string) =>
       apiRequest(`/certificados/${idCertificado}/homologar`, {
         method: 'POST',
         body: JSON.stringify({ processoSei }),
+      }),
+    revogar: (idCertificado: string, motivo: string) =>
+      apiRequest(`/certificados/${idCertificado}/revogar`, {
+        method: 'POST',
+        body: JSON.stringify({ motivo }),
       }),
   },
 
@@ -106,6 +117,11 @@ export const backendServices = {
 
   suporte: {
     notificacoes: () => apiRequest<Record<string, unknown>[]>('/suporte/notificacoes'),
+    marcarLida: (id: string) =>
+      apiRequest<Record<string, unknown>[]>(`/suporte/notificacoes/${id}/lida`, { method: 'PATCH' }),
+    marcarTodasLidas: () =>
+      apiRequest<Record<string, unknown>[]>('/suporte/notificacoes/ler-todas', { method: 'PATCH' }),
+    listarChamados: () => apiRequest<Record<string, unknown>[]>('/suporte/chamados'),
     criarChamado: (assunto: string, mensagem: string) =>
       apiRequest('/suporte/chamados', {
         method: 'POST',
